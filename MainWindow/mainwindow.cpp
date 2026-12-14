@@ -1,25 +1,38 @@
 #include "mainwindow.h"
 
 #include <QAction>
+#include <QDebug>
 #include <QFileDialog>
 #include <QKeySequence>
 #include <QLabel>
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
+#include <QPainter>
+#include <QPixmap>
 #include <QStatusBar>
 #include <QStyle>
 #include <QToolBar>
 #include <QVBoxLayout>
 #include <QWidget>
+#include <cstring>
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
 {
-    setWindowTitle("Image Studio - V1 (Pure C++)");
+    setWindowTitle(QStringLiteral("影像處理"));
     resize(900, 620);
 
-    // 依序建立 QMainWindow 五大核心區域
+    gWin = new ImageTransform();
+
+    // 建立直方圖與二值化結果的獨立顯示視窗 dstWin
+    dstWin = new QLabel();
+    dstWin->resize(300, 200);
+    dstWin->setScaledContents(true);
+    QPixmap initPixmap(300, 200);
+    initPixmap.fill(QColor(255, 255, 255));
+    dstWin->setPixmap(initPixmap);
+
     createActions();
     createMenus();
     createToolBars();
@@ -29,73 +42,74 @@ MainWindow::MainWindow(QWidget *parent)
 
 void MainWindow::createActions()
 {
-    // 1. Open Image (Ctrl+O)
-    actionOpen = new QAction(style()->standardIcon(QStyle::SP_DialogOpenButton), tr("&Open..."), this);
+    // 1. 開啟檔案 (Ctrl+O)
+    actionOpen = new QAction(style()->standardIcon(QStyle::SP_DialogOpenButton), QStringLiteral("開啟檔案&O"), this);
     actionOpen->setShortcut(QKeySequence::Open);
-    actionOpen->setStatusTip(tr("Open an image file"));
+    actionOpen->setStatusTip(QStringLiteral("開啟影像檔案"));
     connect(actionOpen, &QAction::triggered, this, &MainWindow::onOpenTriggered);
 
-    // 2. Save Image (Ctrl+S)
-    actionSave = new QAction(style()->standardIcon(QStyle::SP_DialogSaveButton), tr("&Save..."), this);
+    // 2. 另存新檔 (Ctrl+S)
+    actionSave = new QAction(style()->standardIcon(QStyle::SP_DialogSaveButton), QStringLiteral("另存新檔&S"), this);
     actionSave->setShortcut(QKeySequence::Save);
-    actionSave->setStatusTip(tr("Save current image"));
+    actionSave->setStatusTip(QStringLiteral("儲存處理後的影像"));
     connect(actionSave, &QAction::triggered, this, &MainWindow::onSaveTriggered);
 
-    // 3. Exit (Ctrl+Q)
-    actionExit = new QAction(style()->standardIcon(QStyle::SP_DialogCloseButton), tr("E&xit"), this);
+    // 3. 結束 (Ctrl+Q)
+    actionExit = new QAction(style()->standardIcon(QStyle::SP_DialogCloseButton), QStringLiteral("結束&Q"), this);
     actionExit->setShortcut(QKeySequence::Quit);
-    actionExit->setStatusTip(tr("Exit application"));
+    actionExit->setStatusTip(QStringLiteral("退出程式"));
     connect(actionExit, &QAction::triggered, this, &QWidget::close);
+    connect(actionExit, &QAction::triggered, dstWin, &QWidget::close);
 
-    // 4. Undo (Ctrl+Z)
-    actionUndo = new QAction(style()->standardIcon(QStyle::SP_ArrowBack), tr("&Undo"), this);
-    actionUndo->setShortcut(QKeySequence::Undo);
-    actionUndo->setStatusTip(tr("Undo last action"));
-    connect(actionUndo, &QAction::triggered, this, &MainWindow::onUndoTriggered);
+    // 4. 幾何轉換 (Ctrl+G)
+    actionGeometry = new QAction(style()->standardIcon(QStyle::SP_BrowserReload), QStringLiteral("幾何轉換"), this);
+    actionGeometry->setShortcut(tr("Ctrl+G"));
+    actionGeometry->setStatusTip(QStringLiteral("影像幾何轉換"));
+    connect(actionGeometry, &QAction::triggered, this, &MainWindow::onGeometryTransformTriggered);
 
-    // 5. Zoom (Ctrl++)
-    actionZoom = new QAction(style()->standardIcon(QStyle::SP_FileDialogContentsView), tr("&Zoom"), this);
-    actionZoom->setShortcut(QKeySequence::ZoomIn);
-    actionZoom->setStatusTip(tr("Zoom view"));
-    connect(actionZoom, &QAction::triggered, this, &MainWindow::onZoomTriggered);
+    // 5. 直方圖 (Ctrl+H)
+    actionHistogram = new QAction(style()->standardIcon(QStyle::SP_FileDialogContentsView), QStringLiteral("直方圖"), this);
+    actionHistogram->setShortcut(tr("Ctrl+H"));
+    actionHistogram->setStatusTip(QStringLiteral("影像直方圖"));
+    connect(actionHistogram, &QAction::triggered, this, &MainWindow::onHistogramTriggered);
+
+    // 6. 二值化 (Ctrl+T)
+    actionThreshold = new QAction(style()->standardIcon(QStyle::SP_DialogApplyButton), QStringLiteral("二值化"), this);
+    actionThreshold->setShortcut(tr("Ctrl+T"));
+    actionThreshold->setStatusTip(QStringLiteral("影像二值化"));
+    connect(actionThreshold, &QAction::triggered, this, &MainWindow::onThresholdTriggered);
 }
 
 void MainWindow::createMenus()
 {
-    // QMainWindow 內建 menuBar()，直接新增分類選單並掛載共用 QAction
-    QMenu *fileMenu = menuBar()->addMenu(tr("&File"));
+    QMenu *fileMenu = menuBar()->addMenu(QStringLiteral("檔案&F"));
     fileMenu->addAction(actionOpen);
     fileMenu->addAction(actionSave);
     fileMenu->addSeparator();
     fileMenu->addAction(actionExit);
 
-    QMenu *editMenu = menuBar()->addMenu(tr("&Edit"));
-    editMenu->addAction(actionUndo);
-
-    QMenu *imageMenu = menuBar()->addMenu(tr("&Image"));
-    imageMenu->addAction(actionZoom);
-
-    QMenu *viewMenu = menuBar()->addMenu(tr("&View"));
-    viewMenu->addAction(actionZoom);
+    QMenu *toolMenu = menuBar()->addMenu(QStringLiteral("工具&T"));
+    toolMenu->addAction(actionGeometry);
+    toolMenu->addAction(actionHistogram);
+    toolMenu->addAction(actionThreshold);
 }
 
 void MainWindow::createToolBars()
 {
-    // 建立工具列並加入與 Menu 共用的 QAction
-    QToolBar *mainToolBar = addToolBar(tr("Main Toolbar"));
+    QToolBar *mainToolBar = addToolBar(QStringLiteral("Main Toolbar"));
     mainToolBar->setObjectName("MainToolBar");
     mainToolBar->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
 
     mainToolBar->addAction(actionOpen);
     mainToolBar->addAction(actionSave);
     mainToolBar->addSeparator();
-    mainToolBar->addAction(actionUndo);
-    mainToolBar->addAction(actionZoom);
+    mainToolBar->addAction(actionGeometry);
+    mainToolBar->addAction(actionHistogram);
+    mainToolBar->addAction(actionThreshold);
 }
 
 void MainWindow::createCentralWorkspace()
 {
-    // 純程式碼必須自行建立 centralWidget 並透過 setCentralWidget() 指定給主視窗
     QWidget *central = new QWidget(this);
     QVBoxLayout *layout = new QVBoxLayout(central);
     layout->setContentsMargins(16, 16, 16, 16);
@@ -129,26 +143,56 @@ void MainWindow::onOpenTriggered()
         tr("Images (*.png *.jpg *.jpeg *.bmp)")
         );
 
-    if (!fileName.isEmpty()) {
-        QPixmap loaded(fileName);
-        if (loaded.isNull()) {
-            QMessageBox::warning(this, tr("Error"), tr("Failed to load image."));
-            return;
-        }
-
-        currentPixmap = loaded;
-        workspaceLabel->setPixmap(
-            currentPixmap.scaled(workspaceLabel->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation)
-            );
-        statusInfoLabel->setText(
-            tr("Opened: %1  |  %2 x %3 px").arg(fileName).arg(currentPixmap.width()).arg(currentPixmap.height())
-            );
+    if (fileName.isEmpty()) {
+        return;
     }
+
+    QImage loaded(fileName);
+    if (loaded.isNull()) {
+        QMessageBox::warning(this, tr("Error"), tr("Failed to load image."));
+        return;
+    }
+
+    img = loaded;
+    currentFilePath = fileName;
+    workspaceLabel->setPixmap(
+        QPixmap::fromImage(img).scaled(workspaceLabel->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation)
+        );
+    statusInfoLabel->setText(
+        tr("Opened: %1  |  %2 x %3 px").arg(fileName).arg(img.width()).arg(img.height())
+        );
 }
 
+
+
+void MainWindow::onGeometryTransformTriggered()
+{
+    if (img.isNull()) {
+        QMessageBox::information(this, tr("Notice"), tr("Please open an image first."));
+        return;
+    }
+
+    if (gWin != nullptr) {
+        delete gWin;
+    }
+    gWin = new ImageTransform();
+    connect(actionExit, &QAction::triggered, gWin, &QWidget::close);
+
+    gWin->srcImg = img;
+    gWin->inWin->setPixmap(QPixmap::fromImage(gWin->srcImg));
+    gWin->show();
+}
 void MainWindow::onSaveTriggered()
 {
-    if (currentPixmap.isNull()) {
+    // 若幾何轉換視窗 gWin 有產生轉換結果，優先取得該結果；否則取 dstImg 或原圖 img
+    QImage targetImg = img;
+    if (gWin != nullptr && !gWin->dstImg.isNull()) {
+        targetImg = gWin->dstImg;
+    } else if (!dstImg.isNull()) {
+        targetImg = dstImg;
+    }
+
+    if (targetImg.isNull()) {
         QMessageBox::information(this, tr("Notice"), tr("No image loaded to save."));
         return;
     }
@@ -161,20 +205,111 @@ void MainWindow::onSaveTriggered()
         );
 
     if (!fileName.isEmpty()) {
-        if (currentPixmap.save(fileName)) {
+        if (targetImg.save(fileName)) {
             statusInfoLabel->setText(tr("Saved: %1").arg(fileName));
         } else {
             QMessageBox::warning(this, tr("Error"), tr("Failed to save image."));
         }
     }
 }
-
-void MainWindow::onUndoTriggered()
+void MainWindow::onHistogramTriggered()
 {
-    statusBar()->showMessage(tr("Undo triggered"), 3000);
+    if (img.isNull()) {
+        QMessageBox::information(this, tr("Notice"), tr("Please open an image first."));
+        return;
+    }
+
+    calcHist(&img, mtx);
+    drawHistogram(mtx, &dstImg);
+
+    dstWin->setPixmap(QPixmap::fromImage(dstImg));
+    if (dstWin->isVisible()) {
+        dstWin->hide();
+    }
+    dstWin->setWindowTitle(QStringLiteral("直方圖"));
+    dstWin->show();
 }
 
-void MainWindow::onZoomTriggered()
+void MainWindow::calcHist(QImage *srcImg, unsigned int *histMtx)
 {
-    statusBar()->showMessage(tr("Zoom triggered"), 3000);
+    std::memset(histMtx, 0, sizeof(unsigned int) * hisSize);
+    for (int j = 0; j < srcImg->height(); j++) {
+        for (int i = 0; i < srcImg->width(); i++) {
+            int tmpPix = qGray(srcImg->pixel(i, j));
+            histMtx[tmpPix]++;
+        }
+    }
+}
+
+void MainWindow::drawHistogram(unsigned int *hisMtx, QImage *rsltImg)
+{
+    unsigned int max = 0;
+    *rsltImg = QImage(QSize(W, H), QImage::Format_RGB32);
+    rsltImg->fill(Qt::white);
+
+    for (int i = 0; i < hisSize; i++) {
+        if (hisMtx[i] > max) {
+            max = hisMtx[i];
+        }
+    }
+
+    if (max == 0) {
+        return;
+    }
+
+    QPainter painter;
+    painter.begin(rsltImg);
+    painter.setPen(Qt::black);
+    for (int i = 0; i < hisSize; i++) {
+        int top = H - static_cast<int>((hisMtx[i] * H) / max);
+        painter.drawLine(i, top, i, H);
+    }
+    painter.end();
+}
+
+void MainWindow::onThresholdTriggered()
+{
+    if (img.isNull()) {
+        QMessageBox::information(this, tr("Notice"), tr("Please open an image first."));
+        return;
+    }
+
+    calcHist(&img, mtx);
+    int thr = getThreshold(mtx);
+    getBinaryImage(&img, &dstImg, thr);
+
+    if (dstWin->isVisible()) {
+        dstWin->hide();
+    }
+    dstWin->setWindowTitle(QStringLiteral("二值化 (Threshold = %1)").arg(thr));
+    dstWin->setPixmap(QPixmap::fromImage(dstImg));
+    dstWin->show();
+}
+
+int MainWindow::getThreshold(unsigned int *hisMtx)
+{
+    long long totalPixels = static_cast<long long>(img.width()) * img.height();
+    if (totalPixels == 0) {
+        return 128;
+    }
+
+    unsigned long long sum = 0;
+    for (int i = 0; i < hisSize; i++) {
+        sum += static_cast<unsigned long long>(i) * hisMtx[i];
+    }
+    int avg = static_cast<int>(sum / totalPixels);
+    return avg;
+}
+
+void MainWindow::getBinaryImage(QImage *srcImg, QImage *rsltImg, int TH)
+{
+    *rsltImg = QImage(QSize(srcImg->width(), srcImg->height()), QImage::Format_Mono);
+    qDebug() << "Threshold= " << TH;
+
+    for (int j = 0; j < srcImg->height(); j++) {
+        for (int i = 0; i < srcImg->width(); i++) {
+            int tmpPix = (qGray(srcImg->pixel(i, j)) > TH) ? 1 : 0;
+            rsltImg->setPixel(i, j, tmpPix);
+        }
+    }
 }

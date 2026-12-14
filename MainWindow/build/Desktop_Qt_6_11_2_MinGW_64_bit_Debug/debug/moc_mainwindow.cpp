@@ -7,6 +7,7 @@
 *****************************************************************************/
 
 #include "../../../mainwindow.h"
+#include <QtGui/qtextcursor.h>
 #include <QtCore/qmetatype.h>
 
 #include <QtCore/qtmochelpers.h>
@@ -42,8 +43,9 @@ template <> constexpr inline auto MainWindow::qt_create_metaobjectdata<qt_meta_t
         "onOpenTriggered",
         "",
         "onSaveTriggered",
-        "onUndoTriggered",
-        "onZoomTriggered"
+        "onGeometryTransformTriggered",
+        "onHistogramTriggered",
+        "onThresholdTriggered"
     };
 
     QtMocHelpers::UintData qt_methods {
@@ -51,10 +53,12 @@ template <> constexpr inline auto MainWindow::qt_create_metaobjectdata<qt_meta_t
         QtMocHelpers::SlotData<void()>(1, 2, QMC::AccessPrivate, QMetaType::Void),
         // Slot 'onSaveTriggered'
         QtMocHelpers::SlotData<void()>(3, 2, QMC::AccessPrivate, QMetaType::Void),
-        // Slot 'onUndoTriggered'
+        // Slot 'onGeometryTransformTriggered'
         QtMocHelpers::SlotData<void()>(4, 2, QMC::AccessPrivate, QMetaType::Void),
-        // Slot 'onZoomTriggered'
+        // Slot 'onHistogramTriggered'
         QtMocHelpers::SlotData<void()>(5, 2, QMC::AccessPrivate, QMetaType::Void),
+        // Slot 'onThresholdTriggered'
+        QtMocHelpers::SlotData<void()>(6, 2, QMC::AccessPrivate, QMetaType::Void),
     };
     QtMocHelpers::UintData qt_properties {
     };
@@ -80,8 +84,9 @@ void MainWindow::qt_static_metacall(QObject *_o, QMetaObject::Call _c, int _id, 
         switch (_id) {
         case 0: _t->onOpenTriggered(); break;
         case 1: _t->onSaveTriggered(); break;
-        case 2: _t->onUndoTriggered(); break;
-        case 3: _t->onZoomTriggered(); break;
+        case 2: _t->onGeometryTransformTriggered(); break;
+        case 3: _t->onHistogramTriggered(); break;
+        case 4: _t->onThresholdTriggered(); break;
         default: ;
         }
     }
@@ -107,14 +112,14 @@ int MainWindow::qt_metacall(QMetaObject::Call _c, int _id, void **_a)
     if (_id < 0)
         return _id;
     if (_c == QMetaObject::InvokeMetaMethod) {
-        if (_id < 4)
+        if (_id < 5)
             qt_static_metacall(this, _c, _id, _a);
-        _id -= 4;
+        _id -= 5;
     }
     if (_c == QMetaObject::RegisterMethodArgumentMetaType) {
-        if (_id < 4)
+        if (_id < 5)
             *reinterpret_cast<QMetaType *>(_a[0]) = QMetaType();
-        _id -= 4;
+        _id -= 5;
     }
     return _id;
 }

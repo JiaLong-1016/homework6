@@ -1,11 +1,18 @@
 #ifndef MAINWINDOW_H
 #define MAINWINDOW_H
 
+#include <QImage>
 #include <QMainWindow>
-#include <QPixmap>
+#include <QString>
+
+#include "imagetransform.h"
 
 class QAction;
 class QLabel;
+
+const int hisSize = 256;
+const int H = hisSize;
+const int W = hisSize;
 
 class MainWindow : public QMainWindow
 {
@@ -15,11 +22,17 @@ public:
     explicit MainWindow(QWidget *parent = nullptr);
     ~MainWindow() override = default;
 
+    void calcHist(QImage *srcImg, unsigned int *histMtx);
+    void drawHistogram(unsigned int *hisMtx, QImage *rsltImg);
+    int getThreshold(unsigned int *hisMtx);
+    void getBinaryImage(QImage *srcImg, QImage *rsltImg, int TH);
+
 private slots:
     void onOpenTriggered();
     void onSaveTriggered();
-    void onUndoTriggered();
-    void onZoomTriggered();
+    void onGeometryTransformTriggered();
+    void onHistogramTriggered();
+    void onThresholdTriggered();
 
 private:
     void createActions();
@@ -28,17 +41,26 @@ private:
     void createCentralWorkspace();
     void createStatusBar();
 
+    // 子視窗指標
+    ImageTransform *gWin = nullptr;
+    QLabel *dstWin = nullptr;
+
     // 共用 QAction（同時掛載於 MenuBar 與 ToolBar）
     QAction *actionOpen = nullptr;
     QAction *actionSave = nullptr;
     QAction *actionExit = nullptr;
-    QAction *actionUndo = nullptr;
-    QAction *actionZoom = nullptr;
+    QAction *actionGeometry = nullptr;
+    QAction *actionHistogram = nullptr;
+    QAction *actionThreshold = nullptr;
 
     // 介面顯示元件與影像資料
     QLabel *workspaceLabel = nullptr;
     QLabel *statusInfoLabel = nullptr;
-    QPixmap currentPixmap;
+
+    QImage img;
+    QImage dstImg;
+    QString currentFilePath;
+    unsigned int mtx[hisSize] = {0};
 };
 
 #endif // MAINWINDOW_H
