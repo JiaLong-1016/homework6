@@ -78,6 +78,16 @@ void MainWindow::createActions()
     actionThreshold->setShortcut(tr("Ctrl+T"));
     actionThreshold->setStatusTip(QStringLiteral("影像二值化"));
     connect(actionThreshold, &QAction::triggered, this, &MainWindow::onThresholdTriggered);
+    actionZoomIn = new QAction(style()->standardIcon(QStyle::SP_ArrowUp), QStringLiteral("放大"), this);
+    actionZoomIn->setShortcut(QKeySequence::ZoomIn);
+    actionZoomIn->setStatusTip(QStringLiteral("放大影像"));
+    connect(actionZoomIn, &QAction::triggered, this, &MainWindow::onZoomInTriggered);
+
+    actionZoomOut = new QAction(style()->standardIcon(QStyle::SP_ArrowDown), QStringLiteral("縮小"), this);
+    actionZoomOut->setShortcut(QKeySequence::ZoomOut);
+    actionZoomOut->setStatusTip(QStringLiteral("縮小影像"));
+    connect(actionZoomOut, &QAction::triggered, this, &MainWindow::onZoomOutTriggered);
+
 }
 
 void MainWindow::createMenus()
@@ -92,6 +102,10 @@ void MainWindow::createMenus()
     toolMenu->addAction(actionGeometry);
     toolMenu->addAction(actionHistogram);
     toolMenu->addAction(actionThreshold);
+    toolMenu->addSeparator();
+    toolMenu->addAction(actionZoomIn);
+    toolMenu->addAction(actionZoomOut);
+
 }
 
 void MainWindow::createToolBars()
@@ -106,6 +120,10 @@ void MainWindow::createToolBars()
     mainToolBar->addAction(actionGeometry);
     mainToolBar->addAction(actionHistogram);
     mainToolBar->addAction(actionThreshold);
+    mainToolBar->addSeparator();
+    mainToolBar->addAction(actionZoomIn);
+    mainToolBar->addAction(actionZoomOut);
+
 }
 
 void MainWindow::createCentralWorkspace()
@@ -154,6 +172,7 @@ void MainWindow::onOpenTriggered()
     }
 
     img = loaded;
+    scaleFactor = 1.0;
     currentFilePath = fileName;
     workspaceLabel->setPixmap(
         QPixmap::fromImage(img).scaled(workspaceLabel->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation)
@@ -312,4 +331,27 @@ void MainWindow::getBinaryImage(QImage *srcImg, QImage *rsltImg, int TH)
             rsltImg->setPixel(i, j, tmpPix);
         }
     }
+}
+void MainWindow::onZoomInTriggered()
+{
+    if (img.isNull()) {
+        return;
+    }
+    scaleFactor *= 1.25;
+    QSize targetSize = workspaceLabel->size() * scaleFactor;
+    workspaceLabel->setPixmap(
+        QPixmap::fromImage(img).scaled(targetSize, Qt::KeepAspectRatio, Qt::FastTransformation)
+        );
+}
+
+void MainWindow::onZoomOutTriggered()
+{
+    if (img.isNull()) {
+        return;
+    }
+    scaleFactor *= 0.8;
+    QSize targetSize = workspaceLabel->size() * scaleFactor;
+    workspaceLabel->setPixmap(
+        QPixmap::fromImage(img).scaled(targetSize, Qt::KeepAspectRatio, Qt::FastTransformation)
+        );
 }
