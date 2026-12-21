@@ -5,6 +5,7 @@
 #include <QMainWindow>
 #include <QString>
 
+#include "imagethreshold.h"
 #include "imagetransform.h"
 
 class QAction;
@@ -33,6 +34,7 @@ private slots:
     void onGeometryTransformTriggered();
     void onHistogramTriggered();
     void onThresholdTriggered();
+    void onInteractiveThresholdTriggered();
     void onZoomInTriggered();
     void onZoomOutTriggered();
 
@@ -44,6 +46,7 @@ private:
     void createStatusBar();
 
     ImageTransform *gWin = nullptr;
+    ImageThreshold *tWin = nullptr;
     QLabel *dstWin = nullptr;
 
     QAction *actionOpen = nullptr;
@@ -52,6 +55,7 @@ private:
     QAction *actionGeometry = nullptr;
     QAction *actionHistogram = nullptr;
     QAction *actionThreshold = nullptr;
+    QAction *actionInteractiveThreshold = nullptr;
     QAction *actionZoomIn = nullptr;
     QAction *actionZoomOut = nullptr;
 
@@ -65,4 +69,4 @@ private:
     double scaleFactor = 1.0;
 };
 
-#endif // MAINWINDOW_H
+#endif
